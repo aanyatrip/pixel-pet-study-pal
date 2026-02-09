@@ -5,9 +5,13 @@ import bgHeartBlur from "@/assets/bg-heart-blur.png";
 import bgStars from "@/assets/bg-stars.png";
 import bgClouds from "@/assets/bg-clouds.png";
 import bgFruits from "@/assets/bg-fruits.png";
+import bgForest from "@/assets/bg-forest.png";
+import bgCity from "@/assets/bg-city.png";
+import bgMeadow from "@/assets/bg-meadow.png";
+import bgLake from "@/assets/bg-lake.png";
 
 export type ThemeColor = "pink" | "lavender" | "mint" | "peach" | "sky";
-export type BackgroundOption = "hearts" | "heart-blur" | "stars" | "clouds" | "fruits";
+export type BackgroundOption = "hearts" | "heart-blur" | "stars" | "clouds" | "fruits" | "forest" | "city" | "meadow" | "lake";
 
 interface ThemeContextType {
   themeColor: ThemeColor;
@@ -52,6 +56,10 @@ const backgrounds: Record<BackgroundOption, { src: string; tiled: boolean }> = {
   stars: { src: bgStars, tiled: true },
   clouds: { src: bgClouds, tiled: true },
   fruits: { src: bgFruits, tiled: true },
+  forest: { src: bgForest, tiled: false },
+  city: { src: bgCity, tiled: false },
+  meadow: { src: bgMeadow, tiled: false },
+  lake: { src: bgLake, tiled: false },
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);

@@ -1,8 +1,11 @@
 import { useTimer } from "@/hooks/useTimer";
 import { useMotivationalMessage } from "@/hooks/useMotivationalMessage";
-import { PixelCat, PixelBunny, PixelStar, PixelHeart } from "@/components/PixelCharacters";
+import { PixelStar, PixelHeart } from "@/components/PixelCharacters";
+import { PixelCatAnimated, PixelBunnyAnimated } from "@/components/AnimatedCharacters";
 import { useTheme } from "@/contexts/ThemeContext";
 import SettingsPanel from "@/components/SettingsPanel";
+import TodoList from "@/components/TodoList";
+import AmbientSounds from "@/components/AmbientSounds";
 
 const Index = () => {
   const { minutes, seconds, isRunning, sessionType, sessionsCompleted, toggle, reset, switchMode } = useTimer();
@@ -22,6 +25,8 @@ const Index = () => {
       }}
     >
       <SettingsPanel />
+      <TodoList />
+      <AmbientSounds />
 
       {/* Floating decorations */}
       <div className="absolute top-8 left-12 float-animation">
@@ -44,16 +49,16 @@ const Index = () => {
       </div>
 
       {/* Title */}
-      <h1 className="font-pixel text-foreground text-sm md:text-base mb-8 tracking-wider text-center px-4">
+      <h1 className="font-pixel text-foreground text-sm md:text-base mb-8 tracking-wider text-center px-4 drop-shadow-lg">
         {sessionType === "study" ? "~ study time ~" : "~ break time ~"}
       </h1>
 
       {/* Main timer card */}
-      <div className="pixel-card p-8 md:p-12 flex flex-col items-center gap-6 bg-card relative z-10 mx-4 max-w-md w-full">
+      <div className="pixel-card p-8 md:p-12 flex flex-col items-center gap-6 bg-card/95 backdrop-blur-sm relative z-10 mx-4 max-w-md w-full">
         {/* Characters flanking timer */}
         <div className="flex items-end gap-6 md:gap-10 w-full justify-center">
           <div className="bounce-soft">
-            <PixelCat />
+            <PixelCatAnimated />
           </div>
 
           {/* Timer display */}
@@ -64,7 +69,7 @@ const Index = () => {
           </div>
 
           <div className="bounce-soft" style={{ animationDelay: "1s" }}>
-            <PixelBunny />
+            <PixelBunnyAnimated />
           </div>
         </div>
 
@@ -110,7 +115,7 @@ const Index = () => {
       </div>
 
       {/* Footer message */}
-      <p className="font-pixel text-[8px] text-muted-foreground mt-8 tracking-wide">
+      <p className="font-pixel text-[8px] text-muted-foreground mt-8 tracking-wide drop-shadow">
         made with love for your studies
       </p>
     </div>
