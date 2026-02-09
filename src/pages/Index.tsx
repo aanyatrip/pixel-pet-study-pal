@@ -1,19 +1,28 @@
 import { useTimer } from "@/hooks/useTimer";
 import { useMotivationalMessage } from "@/hooks/useMotivationalMessage";
 import { PixelCat, PixelBunny, PixelStar, PixelHeart } from "@/components/PixelCharacters";
-import pixelBg from "@/assets/pixel-bg.png";
+import { useTheme } from "@/contexts/ThemeContext";
+import SettingsPanel from "@/components/SettingsPanel";
 
 const Index = () => {
   const { minutes, seconds, isRunning, sessionType, sessionsCompleted, toggle, reset, switchMode } = useTimer();
   const message = useMotivationalMessage(sessionType, sessionsCompleted);
+  const { backgroundImage, isTiled } = useTheme();
 
   const formatTime = (n: number) => String(n).padStart(2, "0");
 
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden"
-      style={{ backgroundImage: `url(${pixelBg})`, backgroundSize: "256px 256px" }}
+      style={{
+        backgroundImage: `url(${backgroundImage})`,
+        backgroundSize: isTiled ? "256px 256px" : "cover",
+        backgroundPosition: "center",
+        backgroundRepeat: isTiled ? "repeat" : "no-repeat",
+      }}
     >
+      <SettingsPanel />
+
       {/* Floating decorations */}
       <div className="absolute top-8 left-12 float-animation">
         <PixelStar />
