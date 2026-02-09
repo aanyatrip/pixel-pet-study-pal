@@ -6,6 +6,10 @@ import bgHeartBlur from "@/assets/bg-heart-blur.png";
 import bgStars from "@/assets/bg-stars.png";
 import bgClouds from "@/assets/bg-clouds.png";
 import bgFruits from "@/assets/bg-fruits.png";
+import bgForest from "@/assets/bg-forest.png";
+import bgCity from "@/assets/bg-city.png";
+import bgMeadow from "@/assets/bg-meadow.png";
+import bgLake from "@/assets/bg-lake.png";
 
 const bgPreviews: Record<BackgroundOption, string> = {
   hearts: bgHearts,
@@ -13,14 +17,22 @@ const bgPreviews: Record<BackgroundOption, string> = {
   stars: bgStars,
   clouds: bgClouds,
   fruits: bgFruits,
+  forest: bgForest,
+  city: bgCity,
+  meadow: bgMeadow,
+  lake: bgLake,
 };
 
 const bgLabels: Record<BackgroundOption, string> = {
   hearts: "pixel hearts",
-  "heart-blur": "dreamy heart",
+  "heart-blur": "dreamy",
   stars: "starry",
-  clouds: "rainbow clouds",
-  fruits: "strawberries",
+  clouds: "rainbow",
+  fruits: "berries",
+  forest: "forest",
+  city: "city",
+  meadow: "meadow",
+  lake: "lake",
 };
 
 const colorLabels: Record<ThemeColor, string> = {
@@ -38,6 +50,8 @@ const colorSwatches: Record<ThemeColor, string> = {
   peach: "hsl(20, 70%, 78%)",
   sky: "hsl(200, 55%, 72%)",
 };
+
+const nonTiledBgs: BackgroundOption[] = ["heart-blur", "forest", "city", "meadow", "lake"];
 
 const SettingsPanel = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -64,7 +78,7 @@ const SettingsPanel = () => {
           />
 
           {/* Panel */}
-          <div className="pixel-card bg-card p-6 relative z-50 max-w-sm w-full max-h-[80vh] overflow-y-auto">
+          <div className="pixel-card bg-card p-6 relative z-50 max-w-md w-full max-h-[80vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
               <h2 className="font-pixel text-xs text-foreground">customize</h2>
               <button
@@ -117,13 +131,13 @@ const SettingsPanel = () => {
                     }`}
                   >
                     <div
-                      className="w-12 h-12 border-2 border-foreground bg-cover bg-center"
+                      className="w-14 h-10 border-2 border-foreground bg-cover bg-center"
                       style={{ 
                         backgroundImage: `url(${bgPreviews[bg]})`,
-                        backgroundSize: bg === "heart-blur" ? "cover" : "32px 32px",
+                        backgroundSize: nonTiledBgs.includes(bg) ? "cover" : "32px 32px",
                       }}
                     />
-                    <span className="font-pixel-body text-xs text-foreground text-center leading-tight">
+                    <span className="font-pixel-body text-[10px] text-foreground text-center leading-tight">
                       {bgLabels[bg]}
                     </span>
                   </button>
