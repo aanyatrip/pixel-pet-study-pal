@@ -276,8 +276,12 @@ const AmbientSounds = () => {
     return audioCtxRef.current;
   }, []);
 
-  const toggleSound = useCallback((type: SoundType) => {
+  const toggleSound = useCallback(async (type: SoundType) => {
     const ctx = getAudioContext();
+    // Resume AudioContext if suspended (browser autoplay policy)
+    if (ctx.state === "suspended") {
+      await ctx.resume();
+    }
 
     if (playing[type]) {
       const source = sourcesRef.current[type];
