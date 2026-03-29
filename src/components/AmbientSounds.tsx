@@ -1,24 +1,147 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 
 type SoundType = "rain" | "fire" | "lofi" | "birds";
 
-const sounds: Record<SoundType, { label: string; url: string }> = {
-  rain: {
-    label: "rain",
-    url: "https://assets.mixkit.co/active_storage/sfx/1253/1253-preview.mp3",
-  },
-  fire: {
-    label: "fire",
-    url: "https://assets.mixkit.co/active_storage/sfx/2503/2503-preview.mp3",
-  },
-  lofi: {
-    label: "lofi",
-    url: "https://assets.mixkit.co/active_storage/sfx/140/140-preview.mp3",
-  },
-  birds: {
-    label: "birds",
-    url: "https://assets.mixkit.co/active_storage/sfx/2434/2434-preview.mp3",
-  },
+const soundLabels: Record<SoundType, string> = {
+  rain: "rain",
+  fire: "fire",
+  lofi: "lofi",
+  birds: "birds",
+};
+
+// Generate ambient sounds using Web Audio API
+const createRainSound = (ctx: AudioContext, gain: GainNode) => {
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+
+  const lowpass = ctx.createBiquadFilter();
+  lowpass.type = "lowpass";
+  lowpass.frequency.value = 400;
+
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = "highpass";
+  highpass.frequency.value = 100;
+
+  noise.connect(highpass).connect(lowpass).connect(gain);
+  noise.start();
+  return noise;
+};
+
+const createFireSound = (ctx: AudioContext, gain: GainNode) => {
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = "bandpass";
+  bandpass.frequency.value = 200;
+  bandpass.Q.value = 0.5;
+
+  // Crackle LFO
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 3;
+  const lfoGain = ctx.createGain();
+  lfoGain.gain.value = 0.3;
+  lfo.connect(lfoGain).connect(gain.gain);
+  lfo.start();
+
+  noise.connect(bandpass).connect(gain);
+  noise.start();
+  return { noise, lfo };
+};
+
+const createLofiSound = (ctx: AudioContext, gain: GainNode) => {
+  // Simple lofi chord progression
+  const chords = [
+    [261.63, 329.63, 392.00], // C
+    [293.66, 369.99, 440.00], // Dm
+    [349.23, 440.00, 523.25], // F
+    [392.00, 493.88, 587.33], // G
+  ];
+
+  const oscillators: OscillatorNode[] = [];
+  let chordIndex = 0;
+
+  const playChord = () => {
+    // Clean up old oscillators
+    oscillators.forEach(o => { try { o.stop(); } catch {} });
+    oscillators.length = 0;
+
+    const chord = chords[chordIndex % chords.length];
+    chord.forEach(freq => {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq / 2; // Lower octave
+      
+      const oscGain = ctx.createGain();
+      oscGain.gain.value = 0.08;
+
+      // Gentle envelope
+      oscGain.gain.setValueAtTime(0, ctx.currentTime);
+      oscGain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.3);
+      oscGain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 1.8);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 800;
+
+      osc.connect(filter).connect(oscGain).connect(gain);
+      osc.start();
+      oscillators.push(osc);
+    });
+
+    chordIndex++;
+  };
+
+  playChord();
+  const interval = setInterval(playChord, 2000);
+
+  return { oscillators, interval };
+};
+
+const createBirdsSound = (ctx: AudioContext, gain: GainNode) => {
+  const intervals: ReturnType<typeof setInterval>[] = [];
+
+  const chirp = () => {
+    const osc = ctx.createOscillator();
+    osc.type = "sine";
+    const startFreq = 2000 + Math.random() * 2000;
+    osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 1.5, ctx.currentTime + 0.05);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * 0.8, ctx.currentTime + 0.1);
+
+    const chirpGain = ctx.createGain();
+    chirpGain.gain.setValueAtTime(0, ctx.currentTime);
+    chirpGain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.02);
+    chirpGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.12);
+
+    osc.connect(chirpGain).connect(gain);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  };
+
+  // Random chirps
+  const id = setInterval(() => {
+    if (Math.random() > 0.4) chirp();
+    if (Math.random() > 0.7) setTimeout(chirp, 100 + Math.random() * 200);
+  }, 600 + Math.random() * 800);
+  intervals.push(id);
+
+  chirp();
+  return { intervals };
 };
 
 const SoundIcon = ({ type, isPlaying }: { type: SoundType; isPlaying: boolean }) => {
@@ -61,64 +184,77 @@ const SoundIcon = ({ type, isPlaying }: { type: SoundType; isPlaying: boolean })
 const AmbientSounds = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [playing, setPlaying] = useState<Record<SoundType, boolean>>({
-    rain: false,
-    fire: false,
-    lofi: false,
-    birds: false,
+    rain: false, fire: false, lofi: false, birds: false,
   });
   const [volumes, setVolumes] = useState<Record<SoundType, number>>({
-    rain: 0.5,
-    fire: 0.5,
-    lofi: 0.5,
-    birds: 0.5,
+    rain: 0.5, fire: 0.5, lofi: 0.5, birds: 0.5,
   });
 
-  const audioRefs = useRef<Record<SoundType, HTMLAudioElement | null>>({
-    rain: null,
-    fire: null,
-    lofi: null,
-    birds: null,
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const gainNodesRef = useRef<Record<SoundType, GainNode | null>>({
+    rain: null, fire: null, lofi: null, birds: null,
+  });
+  const sourcesRef = useRef<Record<SoundType, any>>({
+    rain: null, fire: null, lofi: null, birds: null,
   });
 
-  useEffect(() => {
-    // Create audio elements
-    (Object.keys(sounds) as SoundType[]).forEach((type) => {
-      const audio = new Audio(sounds[type].url);
-      audio.loop = true;
-      audio.volume = volumes[type];
-      audioRefs.current[type] = audio;
-    });
-
-    return () => {
-      (Object.keys(audioRefs.current) as SoundType[]).forEach((type) => {
-        audioRefs.current[type]?.pause();
-      });
-    };
+  const getAudioContext = useCallback(() => {
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioContext();
+    }
+    return audioCtxRef.current;
   }, []);
 
-  const toggleSound = (type: SoundType) => {
-    const audio = audioRefs.current[type];
-    if (!audio) return;
+  const toggleSound = useCallback((type: SoundType) => {
+    const ctx = getAudioContext();
 
     if (playing[type]) {
-      audio.pause();
+      // Stop
+      const source = sourcesRef.current[type];
+      if (source) {
+        if (source.noise) { try { source.noise.stop(); } catch {} }
+        if (source.lfo) { try { source.lfo.stop(); } catch {} }
+        if (source.oscillators) source.oscillators.forEach((o: OscillatorNode) => { try { o.stop(); } catch {} });
+        if (source.interval) clearInterval(source.interval);
+        if (source.intervals) source.intervals.forEach((id: any) => clearInterval(id));
+        if (source.stop) { try { source.stop(); } catch {} }
+      }
+      sourcesRef.current[type] = null;
+      if (gainNodesRef.current[type]) {
+        gainNodesRef.current[type]!.disconnect();
+        gainNodesRef.current[type] = null;
+      }
+      setPlaying(p => ({ ...p, [type]: false }));
     } else {
-      audio.play();
+      // Start
+      const gain = ctx.createGain();
+      gain.gain.value = volumes[type];
+      gain.connect(ctx.destination);
+      gainNodesRef.current[type] = gain;
+
+      let source;
+      switch (type) {
+        case "rain": source = createRainSound(ctx, gain); break;
+        case "fire": source = createFireSound(ctx, gain); break;
+        case "lofi": source = createLofiSound(ctx, gain); break;
+        case "birds": source = createBirdsSound(ctx, gain); break;
+      }
+      sourcesRef.current[type] = source;
+      setPlaying(p => ({ ...p, [type]: true }));
     }
-    setPlaying((p) => ({ ...p, [type]: !p[type] }));
-  };
+  }, [playing, volumes, getAudioContext]);
 
-  const updateVolume = (type: SoundType, volume: number) => {
-    setVolumes((v) => ({ ...v, [type]: volume }));
-    const audio = audioRefs.current[type];
-    if (audio) audio.volume = volume;
-  };
+  const updateVolume = useCallback((type: SoundType, volume: number) => {
+    setVolumes(v => ({ ...v, [type]: volume }));
+    if (gainNodesRef.current[type]) {
+      gainNodesRef.current[type]!.gain.value = volume;
+    }
+  }, []);
 
-  const anyPlaying = Object.values(playing).some((p) => p);
+  const anyPlaying = Object.values(playing).some(p => p);
 
   return (
     <>
-      {/* Toggle button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={`fixed bottom-4 left-4 z-50 pixel-btn bg-card text-foreground font-pixel text-[8px] px-3 py-2 ${
@@ -128,7 +264,6 @@ const AmbientSounds = () => {
         sounds
       </button>
 
-      {/* Panel */}
       {isOpen && (
         <div className="fixed left-4 bottom-14 z-40 pixel-card bg-card p-4 w-48">
           <div className="flex justify-between items-center mb-3">
@@ -142,7 +277,7 @@ const AmbientSounds = () => {
           </div>
 
           <div className="space-y-3">
-            {(Object.keys(sounds) as SoundType[]).map((type) => (
+            {(Object.keys(soundLabels) as SoundType[]).map((type) => (
               <div key={type} className="flex items-center gap-2">
                 <button
                   onClick={() => toggleSound(type)}
@@ -153,7 +288,7 @@ const AmbientSounds = () => {
                   <SoundIcon type={type} isPlaying={playing[type]} />
                 </button>
                 <span className="font-pixel-body text-xs text-foreground w-10">
-                  {sounds[type].label}
+                  {soundLabels[type]}
                 </span>
                 <input
                   type="range"
