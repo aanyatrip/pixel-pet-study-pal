@@ -181,6 +181,8 @@ const SoundIcon = ({ type, isPlaying }: { type: SoundType; isPlaying: boolean })
   return <>{icons[type]}</>;
 };
 
+const YOUTUBE_VIDEO_ID = "Xm6aeGlz4-c";
+
 const AmbientSounds = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [playing, setPlaying] = useState<Record<SoundType, boolean>>({
@@ -189,6 +191,9 @@ const AmbientSounds = () => {
   const [volumes, setVolumes] = useState<Record<SoundType, number>>({
     rain: 0.5, fire: 0.5, lofi: 0.5, birds: 0.5,
   });
+  const [ytPlaying, setYtPlaying] = useState(false);
+  const [ytVolume, setYtVolume] = useState(50);
+  const [ytReady, setYtReady] = useState(false);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainNodesRef = useRef<Record<SoundType, GainNode | null>>({
@@ -197,6 +202,72 @@ const AmbientSounds = () => {
   const sourcesRef = useRef<Record<SoundType, any>>({
     rain: null, fire: null, lofi: null, birds: null,
   });
+  const ytPlayerRef = useRef<any>(null);
+  const ytContainerRef = useRef<HTMLDivElement>(null);
+
+  // Load YouTube IFrame API
+  const loadYTApi = useCallback(() => {
+    if ((window as any).YT?.Player) {
+      initYTPlayer();
+      return;
+    }
+    if (document.getElementById("yt-iframe-api")) {
+      // Script already loading, wait for it
+      (window as any).onYouTubeIframeAPIReady = initYTPlayer;
+      return;
+    }
+    const tag = document.createElement("script");
+    tag.id = "yt-iframe-api";
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+    (window as any).onYouTubeIframeAPIReady = initYTPlayer;
+  }, []);
+
+  const initYTPlayer = useCallback(() => {
+    if (ytPlayerRef.current) return;
+    const YT = (window as any).YT;
+    if (!YT?.Player || !ytContainerRef.current) return;
+
+    ytPlayerRef.current = new YT.Player(ytContainerRef.current, {
+      height: "0",
+      width: "0",
+      videoId: YOUTUBE_VIDEO_ID,
+      playerVars: {
+        autoplay: 0,
+        loop: 1,
+        playlist: YOUTUBE_VIDEO_ID,
+      },
+      events: {
+        onReady: () => {
+          setYtReady(true);
+          ytPlayerRef.current.setVolume(ytVolume);
+        },
+      },
+    });
+  }, [ytVolume]);
+
+  // Initialize YT API on first open
+  const handleOpen = useCallback(() => {
+    setIsOpen(o => !o);
+    if (!ytPlayerRef.current) loadYTApi();
+  }, [loadYTApi]);
+
+  const toggleYT = useCallback(() => {
+    if (!ytPlayerRef.current || !ytReady) return;
+    if (ytPlaying) {
+      ytPlayerRef.current.pauseVideo();
+    } else {
+      ytPlayerRef.current.playVideo();
+    }
+    setYtPlaying(p => !p);
+  }, [ytPlaying, ytReady]);
+
+  const updateYTVolume = useCallback((vol: number) => {
+    setYtVolume(vol);
+    if (ytPlayerRef.current && ytReady) {
+      ytPlayerRef.current.setVolume(vol);
+    }
+  }, [ytReady]);
 
   const getAudioContext = useCallback(() => {
     if (!audioCtxRef.current) {
@@ -209,7 +280,6 @@ const AmbientSounds = () => {
     const ctx = getAudioContext();
 
     if (playing[type]) {
-      // Stop
       const source = sourcesRef.current[type];
       if (source) {
         if (source.noise) { try { source.noise.stop(); } catch {} }
@@ -226,7 +296,6 @@ const AmbientSounds = () => {
       }
       setPlaying(p => ({ ...p, [type]: false }));
     } else {
-      // Start
       const gain = ctx.createGain();
       gain.gain.value = volumes[type];
       gain.connect(ctx.destination);
@@ -251,12 +320,17 @@ const AmbientSounds = () => {
     }
   }, []);
 
-  const anyPlaying = Object.values(playing).some(p => p);
+  const anyPlaying = Object.values(playing).some(p => p) || ytPlaying;
 
   return (
     <>
+      {/* Hidden YT player container */}
+      <div style={{ position: "fixed", top: -9999, left: -9999, width: 0, height: 0, overflow: "hidden" }}>
+        <div ref={ytContainerRef} />
+      </div>
+
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleOpen}
         className={`fixed bottom-4 left-4 z-50 pixel-btn bg-card text-foreground font-pixel text-[8px] px-3 py-2 ${
           anyPlaying ? "animate-pulse" : ""
         }`}
@@ -265,7 +339,7 @@ const AmbientSounds = () => {
       </button>
 
       {isOpen && (
-        <div className="fixed left-4 bottom-14 z-40 pixel-card bg-card p-4 w-48">
+        <div className="fixed left-4 bottom-14 z-40 pixel-card bg-card p-4 w-52">
           <div className="flex justify-between items-center mb-3">
             <h3 className="font-pixel text-[10px] text-foreground">ambient</h3>
             <button
@@ -274,6 +348,36 @@ const AmbientSounds = () => {
             >
               x
             </button>
+          </div>
+
+          {/* YouTube lofi player */}
+          <div className="mb-3 pb-3 border-b border-border">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={toggleYT}
+                className={`pixel-btn p-1.5 ${
+                  ytPlaying ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+                }`}
+                disabled={!ytReady}
+              >
+                <svg width="16" height="16" viewBox="0 0 8 8" style={{ imageRendering: "pixelated" }}>
+                  <rect x="1" y="1" width="6" height="6" fill="none" stroke={ytPlaying ? "hsl(350, 70%, 65%)" : "currentColor"} strokeWidth="1" />
+                  <rect x="3" y="3" width="2" height="2" fill={ytPlaying ? "hsl(350, 70%, 65%)" : "currentColor"} />
+                </svg>
+              </button>
+              <span className="font-pixel-body text-xs text-foreground w-12">
+                {ytReady ? "lofi yt" : "loading"}
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="5"
+                value={ytVolume}
+                onChange={(e) => updateYTVolume(parseInt(e.target.value))}
+                className="flex-1 h-2 accent-primary"
+              />
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -287,7 +391,7 @@ const AmbientSounds = () => {
                 >
                   <SoundIcon type={type} isPlaying={playing[type]} />
                 </button>
-                <span className="font-pixel-body text-xs text-foreground w-10">
+                <span className="font-pixel-body text-xs text-foreground w-12">
                   {soundLabels[type]}
                 </span>
                 <input
