@@ -6,6 +6,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import SettingsPanel from "@/components/SettingsPanel";
 import TodoList from "@/components/TodoList";
 import AmbientSounds from "@/components/AmbientSounds";
+import LofiPlayer from "@/components/LofiPlayer";
  
 const Index = () => {
   const { minutes, seconds, isRunning, sessionType, sessionsCompleted, toggle, reset, switchMode } = useTimer();
@@ -24,28 +25,17 @@ const Index = () => {
         backgroundRepeat: isTiled ? "repeat" : "no-repeat",
       }}
     >
+      <LofiPlayer />
       <SettingsPanel />
       <TodoList />
       <AmbientSounds />
  
-      <div className="absolute top-8 left-12 float-animation">
-        <PixelStar />
-      </div>
-      <div className="absolute top-20 right-16 float-animation-delay">
-        <PixelHeart />
-      </div>
-      <div className="absolute bottom-24 left-20 float-animation-delay">
-        <PixelStar />
-      </div>
-      <div className="absolute bottom-16 right-24 float-animation sparkle">
-        <PixelHeart />
-      </div>
-      <div className="absolute top-12 left-1/3 sparkle" style={{ animationDelay: "0.7s" }}>
-        <PixelStar />
-      </div>
-      <div className="absolute bottom-32 right-1/3 float-animation">
-        <PixelHeart />
-      </div>
+      <div className="absolute top-8 left-12 float-animation"><PixelStar /></div>
+      <div className="absolute top-20 right-16 float-animation-delay"><PixelHeart /></div>
+      <div className="absolute bottom-24 left-20 float-animation-delay"><PixelStar /></div>
+      <div className="absolute bottom-16 right-24 float-animation sparkle"><PixelHeart /></div>
+      <div className="absolute top-12 left-1/3 sparkle" style={{ animationDelay: "0.7s" }}><PixelStar /></div>
+      <div className="absolute bottom-32 right-1/3 float-animation"><PixelHeart /></div>
  
       <h1 className="font-pixel text-foreground text-sm md:text-base mb-8 tracking-wider text-center px-4 drop-shadow-lg">
         {sessionType === "study" ? "~ study time ~" : "~ break time ~"}
@@ -53,17 +43,13 @@ const Index = () => {
  
       <div className="pixel-card p-8 md:p-12 flex flex-col items-center gap-6 bg-card/95 backdrop-blur-sm relative z-10 mx-4 max-w-md w-full">
         <div className="flex items-end gap-6 md:gap-10 w-full justify-center">
-          <div className="bounce-soft">
-            <PixelCatAnimated />
-          </div>
+          <div className="bounce-soft"><PixelCatAnimated /></div>
           <div className="flex flex-col items-center gap-2">
             <div className="font-pixel text-3xl md:text-5xl text-foreground tracking-widest tabular-nums">
               {formatTime(minutes)}:{formatTime(seconds)}
             </div>
           </div>
-          <div className="bounce-soft" style={{ animationDelay: "1s" }}>
-            <PixelBunnyAnimated />
-          </div>
+          <div className="bounce-soft" style={{ animationDelay: "1s" }}><PixelBunnyAnimated /></div>
         </div>
  
         <p className="font-pixel-body text-xl md:text-2xl text-muted-foreground text-center leading-relaxed">
