@@ -6,6 +6,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import SettingsPanel from "@/components/SettingsPanel";
 import TodoList from "@/components/TodoList";
 import AmbientSounds from "@/components/AmbientSounds";
+import LofiPlayer from "@/components/LofiPlayer";
  
 const Index = () => {
   const { minutes, seconds, isRunning, sessionType, sessionsCompleted, toggle, reset, switchMode } = useTimer();
@@ -24,14 +25,7 @@ const Index = () => {
         backgroundRepeat: isTiled ? "repeat" : "no-repeat",
       }}
     >
-      {/* Hidden lofi music player */}
-      <iframe
-        src="https://www.youtube.com/embed/FCWb_G2F6ow?autoplay=1&mute=0"
-        allow="autoplay; encrypted-media"
-        style={{ display: "none", width: 0, height: 0, border: "none" }}
-        title="lofi music"
-      />
- 
+      <LofiPlayer />
       <SettingsPanel />
       <TodoList />
       <AmbientSounds />
@@ -121,7 +115,6 @@ const Index = () => {
           </div>
         </div>
       </div>
- 
  
     </div>
   );
