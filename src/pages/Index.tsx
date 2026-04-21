@@ -6,7 +6,6 @@ import { useTheme } from "@/contexts/ThemeContext";
 import SettingsPanel from "@/components/SettingsPanel";
 import TodoList from "@/components/TodoList";
 import AmbientSounds from "@/components/AmbientSounds";
-import LofiPlayer from "@/components/LofiPlayer";
  
 const Index = () => {
   const { minutes, seconds, isRunning, sessionType, sessionsCompleted, toggle, reset, switchMode } = useTimer();
@@ -25,7 +24,6 @@ const Index = () => {
         backgroundRepeat: isTiled ? "repeat" : "no-repeat",
       }}
     >
-      <LofiPlayer />
       <SettingsPanel />
       <TodoList />
       <AmbientSounds />
@@ -121,3 +119,4 @@ const Index = () => {
 };
  
 export default Index;
+ 
