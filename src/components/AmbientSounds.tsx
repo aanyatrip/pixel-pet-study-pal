@@ -1,14 +1,14 @@
 import { useState, useRef, useCallback } from "react";
-
+ 
 type SoundType = "rain" | "fire" | "lofi" | "birds";
-
+ 
 const soundLabels: Record<SoundType, string> = {
   rain: "rain",
   fire: "fire",
   lofi: "lofi",
   birds: "birds",
 };
-
+ 
 // Generate ambient sounds using Web Audio API
 const createRainSound = (ctx: AudioContext, gain: GainNode) => {
   const bufferSize = ctx.sampleRate * 2;
@@ -20,20 +20,20 @@ const createRainSound = (ctx: AudioContext, gain: GainNode) => {
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
   noise.loop = true;
-
+ 
   const lowpass = ctx.createBiquadFilter();
   lowpass.type = "lowpass";
   lowpass.frequency.value = 400;
-
+ 
   const highpass = ctx.createBiquadFilter();
   highpass.type = "highpass";
   highpass.frequency.value = 100;
-
+ 
   noise.connect(highpass).connect(lowpass).connect(gain);
   noise.start();
   return noise;
 };
-
+ 
 const createFireSound = (ctx: AudioContext, gain: GainNode) => {
   const bufferSize = ctx.sampleRate * 2;
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
@@ -44,12 +44,12 @@ const createFireSound = (ctx: AudioContext, gain: GainNode) => {
   const noise = ctx.createBufferSource();
   noise.buffer = buffer;
   noise.loop = true;
-
+ 
   const bandpass = ctx.createBiquadFilter();
   bandpass.type = "bandpass";
   bandpass.frequency.value = 200;
   bandpass.Q.value = 0.5;
-
+ 
   // Crackle LFO
   const lfo = ctx.createOscillator();
   lfo.frequency.value = 3;
@@ -57,12 +57,12 @@ const createFireSound = (ctx: AudioContext, gain: GainNode) => {
   lfoGain.gain.value = 0.3;
   lfo.connect(lfoGain).connect(gain.gain);
   lfo.start();
-
+ 
   noise.connect(bandpass).connect(gain);
   noise.start();
   return { noise, lfo };
 };
-
+ 
 const createLofiSound = (ctx: AudioContext, gain: GainNode) => {
   // Simple lofi chord progression
   const chords = [
@@ -71,15 +71,15 @@ const createLofiSound = (ctx: AudioContext, gain: GainNode) => {
     [349.23, 440.00, 523.25], // F
     [392.00, 493.88, 587.33], // G
   ];
-
+ 
   const oscillators: OscillatorNode[] = [];
   let chordIndex = 0;
-
+ 
   const playChord = () => {
     // Clean up old oscillators
     oscillators.forEach(o => { try { o.stop(); } catch {} });
     oscillators.length = 0;
-
+ 
     const chord = chords[chordIndex % chords.length];
     chord.forEach(freq => {
       const osc = ctx.createOscillator();
@@ -88,33 +88,33 @@ const createLofiSound = (ctx: AudioContext, gain: GainNode) => {
       
       const oscGain = ctx.createGain();
       oscGain.gain.value = 0.08;
-
+ 
       // Gentle envelope
       oscGain.gain.setValueAtTime(0, ctx.currentTime);
       oscGain.gain.linearRampToValueAtTime(0.08, ctx.currentTime + 0.3);
       oscGain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + 1.8);
-
+ 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.value = 800;
-
+ 
       osc.connect(filter).connect(oscGain).connect(gain);
       osc.start();
       oscillators.push(osc);
     });
-
+ 
     chordIndex++;
   };
-
+ 
   playChord();
   const interval = setInterval(playChord, 2000);
-
+ 
   return { oscillators, interval };
 };
-
+ 
 const createBirdsSound = (ctx: AudioContext, gain: GainNode) => {
   const intervals: ReturnType<typeof setInterval>[] = [];
-
+ 
   const chirp = () => {
     const osc = ctx.createOscillator();
     osc.type = "sine";
@@ -122,28 +122,28 @@ const createBirdsSound = (ctx: AudioContext, gain: GainNode) => {
     osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(startFreq * 1.5, ctx.currentTime + 0.05);
     osc.frequency.exponentialRampToValueAtTime(startFreq * 0.8, ctx.currentTime + 0.1);
-
+ 
     const chirpGain = ctx.createGain();
     chirpGain.gain.setValueAtTime(0, ctx.currentTime);
     chirpGain.gain.linearRampToValueAtTime(0.15, ctx.currentTime + 0.02);
     chirpGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.12);
-
+ 
     osc.connect(chirpGain).connect(gain);
     osc.start();
     osc.stop(ctx.currentTime + 0.15);
   };
-
+ 
   // Random chirps
   const id = setInterval(() => {
     if (Math.random() > 0.4) chirp();
     if (Math.random() > 0.7) setTimeout(chirp, 100 + Math.random() * 200);
   }, 600 + Math.random() * 800);
   intervals.push(id);
-
+ 
   chirp();
   return { intervals };
 };
-
+ 
 const SoundIcon = ({ type, isPlaying }: { type: SoundType; isPlaying: boolean }) => {
   const icons: Record<SoundType, React.ReactNode> = {
     rain: (
@@ -180,9 +180,9 @@ const SoundIcon = ({ type, isPlaying }: { type: SoundType; isPlaying: boolean })
   };
   return <>{icons[type]}</>;
 };
-
+ 
 const YOUTUBE_VIDEO_ID = "Xm6aeGlz4-c";
-
+ 
 const AmbientSounds = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [playing, setPlaying] = useState<Record<SoundType, boolean>>({
@@ -194,7 +194,10 @@ const AmbientSounds = () => {
   const [ytPlaying, setYtPlaying] = useState(false);
   const [ytVolume, setYtVolume] = useState(50);
   const [ytReady, setYtReady] = useState(false);
-
+ 
+  const volumesRef = useRef(volumes);
+  volumesRef.current = volumes;
+ 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const gainNodesRef = useRef<Record<SoundType, GainNode | null>>({
     rain: null, fire: null, lofi: null, birds: null,
@@ -204,7 +207,7 @@ const AmbientSounds = () => {
   });
   const ytPlayerRef = useRef<any>(null);
   const ytContainerRef = useRef<HTMLDivElement>(null);
-
+ 
   // Load YouTube IFrame API
   const loadYTApi = useCallback(() => {
     if ((window as any).YT?.Player) {
@@ -222,12 +225,12 @@ const AmbientSounds = () => {
     document.head.appendChild(tag);
     (window as any).onYouTubeIframeAPIReady = initYTPlayer;
   }, []);
-
+ 
   const initYTPlayer = useCallback(() => {
     if (ytPlayerRef.current) return;
     const YT = (window as any).YT;
     if (!YT?.Player || !ytContainerRef.current) return;
-
+ 
     ytPlayerRef.current = new YT.Player(ytContainerRef.current, {
       height: "0",
       width: "0",
@@ -245,13 +248,13 @@ const AmbientSounds = () => {
       },
     });
   }, [ytVolume]);
-
+ 
   // Initialize YT API on first open
   const handleOpen = useCallback(() => {
     setIsOpen(o => !o);
     if (!ytPlayerRef.current) loadYTApi();
   }, [loadYTApi]);
-
+ 
   const toggleYT = useCallback(() => {
     if (!ytPlayerRef.current || !ytReady) return;
     if (ytPlaying) {
@@ -261,28 +264,28 @@ const AmbientSounds = () => {
     }
     setYtPlaying(p => !p);
   }, [ytPlaying, ytReady]);
-
+ 
   const updateYTVolume = useCallback((vol: number) => {
     setYtVolume(vol);
     if (ytPlayerRef.current && ytReady) {
       ytPlayerRef.current.setVolume(vol);
     }
   }, [ytReady]);
-
+ 
   const getAudioContext = useCallback(() => {
     if (!audioCtxRef.current) {
       audioCtxRef.current = new AudioContext();
     }
     return audioCtxRef.current;
   }, []);
-
+ 
   const toggleSound = useCallback(async (type: SoundType) => {
     const ctx = getAudioContext();
     // Resume AudioContext if suspended (browser autoplay policy)
     if (ctx.state === "suspended") {
       await ctx.resume();
     }
-
+ 
     if (playing[type]) {
       const source = sourcesRef.current[type];
       if (source) {
@@ -301,10 +304,10 @@ const AmbientSounds = () => {
       setPlaying(p => ({ ...p, [type]: false }));
     } else {
       const gain = ctx.createGain();
-      gain.gain.value = volumes[type];
+      gain.gain.value = volumesRef.current[type];
       gain.connect(ctx.destination);
       gainNodesRef.current[type] = gain;
-
+ 
       let source;
       switch (type) {
         case "rain": source = createRainSound(ctx, gain); break;
@@ -315,24 +318,24 @@ const AmbientSounds = () => {
       sourcesRef.current[type] = source;
       setPlaying(p => ({ ...p, [type]: true }));
     }
-  }, [playing, volumes, getAudioContext]);
-
+  }, [playing, getAudioContext]);
+ 
   const updateVolume = useCallback((type: SoundType, volume: number) => {
     setVolumes(v => ({ ...v, [type]: volume }));
     if (gainNodesRef.current[type]) {
       gainNodesRef.current[type]!.gain.value = volume;
     }
   }, []);
-
+ 
   const anyPlaying = Object.values(playing).some(p => p) || ytPlaying;
-
+ 
   return (
     <>
       {/* Hidden YT player container */}
       <div style={{ position: "fixed", top: -9999, left: -9999, width: 0, height: 0, overflow: "hidden" }}>
         <div ref={ytContainerRef} />
       </div>
-
+ 
       <button
         onClick={handleOpen}
         className={`fixed bottom-4 left-4 z-50 pixel-btn bg-card text-foreground font-pixel text-[8px] px-3 py-2 ${
@@ -341,7 +344,7 @@ const AmbientSounds = () => {
       >
         sounds
       </button>
-
+ 
       {isOpen && (
         <div className="fixed left-4 bottom-14 z-40 pixel-card bg-card p-4 w-52">
           <div className="flex justify-between items-center mb-3">
@@ -353,7 +356,7 @@ const AmbientSounds = () => {
               x
             </button>
           </div>
-
+ 
           {/* YouTube lofi player */}
           <div className="mb-3 pb-3 border-b border-border">
             <div className="flex items-center gap-2">
@@ -383,7 +386,7 @@ const AmbientSounds = () => {
               />
             </div>
           </div>
-
+ 
           <div className="space-y-3">
             {(Object.keys(soundLabels) as SoundType[]).map((type) => (
               <div key={type} className="flex items-center gap-2">
@@ -415,5 +418,5 @@ const AmbientSounds = () => {
     </>
   );
 };
-
+ 
 export default AmbientSounds;
