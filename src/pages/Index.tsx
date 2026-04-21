@@ -114,10 +114,6 @@ const Index = () => {
         </div>
       </div>
 
-      {/* Footer message */}
-      <p className="font-pixel text-[8px] text-muted-foreground mt-8 tracking-wide drop-shadow">
-        
-      </p>
     </div>
   );
 };
