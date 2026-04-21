@@ -6,14 +6,14 @@ import { useTheme } from "@/contexts/ThemeContext";
 import SettingsPanel from "@/components/SettingsPanel";
 import TodoList from "@/components/TodoList";
 import AmbientSounds from "@/components/AmbientSounds";
-
+ 
 const Index = () => {
   const { minutes, seconds, isRunning, sessionType, sessionsCompleted, toggle, reset, switchMode } = useTimer();
   const message = useMotivationalMessage(sessionType, sessionsCompleted);
   const { backgroundImage, isTiled } = useTheme();
-
+ 
   const formatTime = (n: number) => String(n).padStart(2, "0");
-
+ 
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden"
@@ -24,10 +24,18 @@ const Index = () => {
         backgroundRepeat: isTiled ? "repeat" : "no-repeat",
       }}
     >
+      {/* Hidden lofi music player */}
+      <iframe
+        src="https://www.youtube.com/embed/FCWb_G2F6ow?autoplay=1&mute=0"
+        allow="autoplay; encrypted-media"
+        style={{ display: "none", width: 0, height: 0, border: "none" }}
+        title="lofi music"
+      />
+ 
       <SettingsPanel />
       <TodoList />
       <AmbientSounds />
-
+ 
       {/* Floating decorations */}
       <div className="absolute top-8 left-12 float-animation">
         <PixelStar />
@@ -47,12 +55,12 @@ const Index = () => {
       <div className="absolute bottom-32 right-1/3 float-animation">
         <PixelHeart />
       </div>
-
+ 
       {/* Title */}
       <h1 className="font-pixel text-foreground text-sm md:text-base mb-8 tracking-wider text-center px-4 drop-shadow-lg">
         {sessionType === "study" ? "~ study time ~" : "~ break time ~"}
       </h1>
-
+ 
       {/* Main timer card */}
       <div className="pixel-card p-8 md:p-12 flex flex-col items-center gap-6 bg-card/95 backdrop-blur-sm relative z-10 mx-4 max-w-md w-full">
         {/* Characters flanking timer */}
@@ -60,24 +68,24 @@ const Index = () => {
           <div className="bounce-soft">
             <PixelCatAnimated />
           </div>
-
+ 
           {/* Timer display */}
           <div className="flex flex-col items-center gap-2">
             <div className="font-pixel text-3xl md:text-5xl text-foreground tracking-widest tabular-nums">
               {formatTime(minutes)}:{formatTime(seconds)}
             </div>
           </div>
-
+ 
           <div className="bounce-soft" style={{ animationDelay: "1s" }}>
             <PixelBunnyAnimated />
           </div>
         </div>
-
+ 
         {/* Motivational message */}
         <p className="font-pixel-body text-xl md:text-2xl text-muted-foreground text-center leading-relaxed">
           {message}
         </p>
-
+ 
         {/* Controls */}
         <div className="flex gap-3 flex-wrap justify-center">
           <button
@@ -99,7 +107,7 @@ const Index = () => {
             {sessionType === "study" ? "break" : "study"}
           </button>
         </div>
-
+ 
         {/* Session counter */}
         <div className="flex items-center gap-2 mt-2">
           <span className="font-pixel-body text-lg text-muted-foreground">sessions:</span>
@@ -113,9 +121,10 @@ const Index = () => {
           </div>
         </div>
       </div>
-
+ 
+ 
     </div>
   );
 };
-
+ 
 export default Index;
